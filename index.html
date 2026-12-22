@@ -304,6 +304,9 @@ table.pr tr{page-break-inside:avoid}
 .rcpt.thermal .ttd{justify-content:center}
 .rc-prev{background:#F1F5F9;padding:10px;border-radius:12px;overflow:auto}
 
+.tg-acts{display:flex;gap:6px;flex-wrap:wrap}
+.tg-acts .btn{white-space:nowrap}
+table .tg-acts{flex-direction:column;align-items:stretch;min-width:132px}
 .pr-h.tengah{flex-direction:column;text-align:center;gap:4px}
 .pr-h p{white-space:pre-line}
 .pr-ttd{display:flex;justify-content:flex-end;margin-top:22px;text-align:center;font-size:12px;page-break-inside:avoid}
@@ -1766,6 +1769,24 @@ V.gen = function () {
 /* =====================================================================
  * 14. HALAMAN: TAGIHAN BULANAN
  * ===================================================================== */
+/** Lunasi sisa satu tagihan dengan sekali konfirmasi. */
+function tandaiBayar(t, done) {
+  var metode = S.boot.metode || ['Tunai'];
+  var m = openModal({
+    title: 'Tandai Bayar', size: 'sm',
+    body: '<p>Tagihan <b>' + esc(t.nama) + '</b> periode ' + fper(t.periode) + ' sebesar <b>' + rp(t.sisa) + '</b> akan ditandai <b>Lunas</b> per hari ini.</p>' +
+      '<form id="tbForm" novalidate>' + fld({ name: 'metode', label: 'Metode pembayaran', type: 'select', opts: metode, value: metode[0] }) + '</form>',
+    footer: '<button class="btn line" type="button" data-no>Batal</button><button class="btn primary" type="button" data-ok>' + ic('check') + ' Ya, sudah bayar</button>'
+  });
+  m.foot.querySelector('[data-no]').onclick = m.close;
+  var btn = m.foot.querySelector('[data-ok]');
+  btn.onclick = function () {
+    var d = { pelangganId: t.pelangganId, tagihanIds: [t.id], jumlah: t.sisa, metode: $('[name=metode]', m.body).value, tanggal: today() };
+    doing(btn, function () { return api('catatPembayaran', d); }, 'Menyimpan...').then(function (r) {
+      m.close(); toast(t.nama + ' ditandai lunas' + (r.reaktif ? ' dan diaktifkan kembali.' : '.'), 'success'); if (done) done();
+    }).catch(function (e) { errToast(e); });
+  };
+}
 V.tagihan = function (params) {
   var st = S.st.tag = S.st.tag || { periode: curPeriode(), serverId: '', status: '', cari: '', halaman: 1, ukuran: 25 };
   if (params && params.cari !== undefined) { st.cari = params.cari; st.halaman = 1; }
@@ -1790,7 +1811,9 @@ V.tagihan = function (params) {
     }
     var start = (res.halaman - 1) * res.ukuran;
     var acts = function (t) {
-      return '<div class="row" style="gap:2px;flex-wrap:nowrap">' + (t.status !== 'Lunas' ? ab('receipt', 'Catat pembayaran', 'data-a="pay" data-id="' + t.id + '"', 'ok') + ab('wa', 'Kirim pengingat WhatsApp', 'data-a="wa" data-id="' + t.id + '"') : '<span class="mute">—</span>') + '</div>';
+      return t.status === 'Lunas' ? '<span class="mute">—</span>' : '<div class="tg-acts">' +
+        '<button class="btn primary sm" type="button" data-a="pay" data-id="' + t.id + '">' + ic('check') + ' Tandai Bayar</button>' +
+        '<button class="btn line sm" type="button" data-a="wa" data-id="' + t.id + '"><span style="color:#16A34A;display:inline-flex">' + ic('wa') + '</span> Hubungi</button></div>';
     };
     var cols = [{ h: 'No', f: function (r, i) { return i + 1; } }, { h: 'Pelanggan', f: function (r) { return '<b>' + esc(r.nama) + '</b>'; } }, { h: 'Server', cls: 't-hide', f: function (r) { return esc(r.serverNama); } }, { h: 'Periode', f: function (r) { return fper(r.periode); } },
       { h: 'Jatuh Tempo', cls: 't-hide', f: function (r) { return fd(r.jatuhTempo) + (r.terlambat ? ' <span style="color:var(--bad-tx)">●</span>' : ''); } }, { h: 'Tagihan', num: true, f: function (r) { return rp(r.jumlah); } }, { h: 'Terbayar', num: true, cls: 't-hide', f: function (r) { return rp(r.terbayar); } }, { h: 'Sisa', num: true, f: function (r) { return r.sisa ? '<b>' + rp(r.sisa) + '</b>' : '<span class="mute">0</span>'; } },
@@ -1801,7 +1824,7 @@ V.tagihan = function (params) {
     $$('[data-a]', $('#tgBody')).forEach(function (b) {
       b.onclick = function () {
         var t = res.rows.filter(function (x) { return x.id === b.getAttribute('data-id'); })[0];
-        if (b.getAttribute('data-a') === 'pay') payModal(t.pelangganId, [t.id], load);
+        if (b.getAttribute('data-a') === 'pay') tandaiBayar(t, load);
         else window.open(waLink(t.noWA, waTagihanText({ nama: t.nama }, fper(t.periode), t.sisa, t.jatuhTempo)), '_blank', 'noopener');
       };
     });
