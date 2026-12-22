@@ -1401,7 +1401,7 @@ function pelForm(p, done, draft, errs) {
       fld({ name: 'nama', label: 'Nama pelanggan', req: true, v: 'req|len:80', value: edit ? p.nama : '', attrs: 'autocomplete="off" maxlength="80"' }) +
       fld({ name: 'noWA', label: 'No WhatsApp', type: 'tel', req: true, v: 'req|wa', value: edit ? p.noWA : '', ph: '081234567890' }) +
       fld({ name: 'tglPasang', label: 'Tanggal pemasangan', type: 'date', req: true, v: 'req|date', value: edit ? p.tglPasang : today() }) +
-      fld({ name: 'hargaPaket', label: 'Harga paket / bulan (Rp)', type: 'money', req: true, v: 'req|pos|max:100000000', value: edit ? p.harga : '', ph: '100000' }) +
+      fld({ name: 'hargaPaket', label: 'Harga paket / bulan (Rp)', type: 'money', req: true, v: 'req|max:100000000', hint: 'Isi 0 jika gratis (tidak dibuatkan tagihan).', value: edit ? String(p.harga) : '', ph: '100000' }) +
       fld({ name: 'lokasi', label: 'Lokasi / alamat', req: true, v: 'req|len:200', value: edit ? p.lokasi : '', full: true, attrs: 'maxlength="200"' }) +
       fld({ name: 'serverId', label: 'Server', type: 'select', req: true, v: 'req', opts: [{ v: '', l: 'Pilih server...' }].concat(serverOpts(false, true, edit ? p.serverId : '')), value: edit ? p.serverId : '' }) +
       fld({ name: 'status', label: 'Status', type: 'select', opts: ['Aktif', 'Suspend', 'Berhenti'], value: edit ? p.status : 'Aktif' }) +
