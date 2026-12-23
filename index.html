@@ -713,7 +713,7 @@ var RULES = {
   pos: function (v, a, lab) { return v !== '' && Number(v) > 0 ? '' : lab + ' harus lebih dari 0.'; },
   max: function (v, a, lab) { return v === '' || Number(v) <= Number(a) ? '' : lab + ' maksimal ' + num(a) + '.'; },
   len: function (v, a, lab) { return String(v).length <= Number(a) ? '' : lab + ' maksimal ' + a + ' karakter.'; },
-  uname: function (v) { return !v || /^[A-Za-z0-9._@-]{3,40}$/.test(v) ? '' : 'Username 3–40 karakter tanpa spasi (huruf, angka, titik, strip, garis bawah).'; },
+  uname: function (v) { return !v || /^[A-Za-z0-9._@ -]{3,40}$/.test(v) ? '' : 'Username 3–40 karakter (huruf, angka, spasi, titik, strip, garis bawah).'; },
   staffun: function (v) { return !v || /^[a-z0-9._]{4,20}$/.test(v) ? '' : 'Username 4–20 karakter: huruf kecil, angka, titik, atau garis bawah.'; },
   date: function (v, a, lab) { return !v || /^\d{4}-\d{2}-\d{2}$/.test(v) ? '' : lab + ' belum benar.'; },
   nofuture: function (v, a, lab) { return !v || v <= today() ? '' : lab + ' tidak boleh di masa depan.'; },
@@ -791,7 +791,7 @@ function collect(root) {
  * ===================================================================== */
 function badge(status) {
   var m = {
-    'Aktif': ['ok', '●'], 'Suspend': ['warn', '⏸'], 'Berhenti': ['mute', '■'], 'Nonaktif': ['mute', '■'],
+    'Aktif': ['ok', '●'], 'Suspend': ['warn', '⏸'], 'Nonaktif': ['mute', '■'],
     'Lunas': ['ok', '✔'], 'Belum Bayar': ['bad', '✖'], 'Sebagian': ['warn', '◐'], 'Sah': ['ok', '✔'], 'Dibatalkan': ['mute', '⊘'],
     'Masuk': ['ok', '▲'], 'Keluar': ['bad', '▼'], 'Admin': ['info', '★'], 'Operator': ['mute', '●'], 'Terlambat': ['bad', '!']
   }[status] || ['mute', ''];
@@ -1267,18 +1267,18 @@ function drawDash(d) {
   $$('[data-g]', $('#dashBody')).forEach(function (b) { b.onclick = function () { go(b.getAttribute('data-g')); }; });
   destroyCharts();
   $('#chBarAlt').textContent = d.seri.map(function (x) { return fper(x.periode) + ': tagihan ' + rp(x.tagihan) + ', terbayar ' + rp(x.terbayar); }).join('. ');
-  var cols = { Aktif: '#0B5ED7', Suspend: '#F59E0B', Berhenti: '#94A3B8' };
-  $('#pieLegend').innerHTML = ['Aktif', 'Suspend', 'Berhenti'].map(function (k) { return '<div><i style="background:' + cols[k] + '"></i>' + k + ': <b>' + num(d.status[k]) + '</b></div>'; }).join('');
+  var cols = { Aktif: '#0B5ED7', Suspend: '#F59E0B', Nonaktif: '#94A3B8' };
+  $('#pieLegend').innerHTML = ['Aktif', 'Suspend', 'Nonaktif'].map(function (k) { return '<div><i style="background:' + cols[k] + '"></i>' + k + ': <b>' + num(d.status[k]) + '</b></div>'; }).join('');
   if (!window.Chart) { $('#chBar').parentNode.innerHTML = emptyState('chart', 'Grafik belum bisa dimuat', 'Perlu koneksi internet untuk memuat pustaka grafik. Angka di atas tetap benar.'); $('#chPie').parentNode.innerHTML = ''; return; }
   S.charts.bar = new window.Chart($('#chBar'), {
     type: 'bar',
     data: { labels: d.seri.map(function (x) { return fper(x.periode); }), datasets: [{ label: 'Tagihan', data: d.seri.map(function (x) { return x.tagihan; }), backgroundColor: '#BFD7F8', borderRadius: 6 }, { label: 'Terbayar', data: d.seri.map(function (x) { return x.terbayar; }), backgroundColor: '#0B5ED7', borderRadius: 6 }] },
     options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + rp(c.parsed.y); } } } }, scales: { y: { beginAtZero: true, ticks: { callback: function (v) { return v >= 1e6 ? (v / 1e6) + ' jt' : v >= 1e3 ? (v / 1e3) + ' rb' : v; } } } } }
   });
-  var tot = d.status.Aktif + d.status.Suspend + d.status.Berhenti;
+  var tot = d.status.Aktif + d.status.Suspend + d.status.Nonaktif;
   S.charts.pie = new window.Chart($('#chPie'), {
     type: 'doughnut',
-    data: { labels: ['Aktif', 'Suspend', 'Berhenti'], datasets: [{ data: tot ? [d.status.Aktif, d.status.Suspend, d.status.Berhenti] : [1], backgroundColor: tot ? [cols.Aktif, cols.Suspend, cols.Berhenti] : ['#E2E8F0'], borderWidth: 2 }] },
+    data: { labels: ['Aktif', 'Suspend', 'Nonaktif'], datasets: [{ data: tot ? [d.status.Aktif, d.status.Suspend, d.status.Nonaktif] : [1], backgroundColor: tot ? [cols.Aktif, cols.Suspend, cols.Nonaktif] : ['#E2E8F0'], borderWidth: 2 }] },
     options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { display: false }, tooltip: { enabled: !!tot } } }
   });
 }
@@ -1304,7 +1304,7 @@ V.pelanggan = function (params) {
     '<button class="btn primary" type="button" id="btnAdd">' + ic('plus') + ' Tambah Pelanggan</button></div></div>' +
     '<div class="card filters"><div class="toolbar"><div class="field grow"><label for="f_cari">Cari</label><input class="input" id="f_cari" type="search" placeholder="Nama, no WA, username, lokasi..." value="' + esc(st.cari) + '" autocomplete="off"></div>' +
     fld({ name: 'serverId', label: 'Server', type: 'select', opts: serverOpts(true), value: st.serverId }) +
-    fld({ name: 'status', label: 'Status', type: 'select', opts: [{ v: '', l: 'Semua status' }, 'Aktif', 'Suspend', 'Berhenti'], value: st.status }) +
+    fld({ name: 'status', label: 'Status', type: 'select', opts: [{ v: '', l: 'Semua status' }, 'Aktif', 'Suspend', 'Nonaktif'], value: st.status }) +
     fld({ name: 'statusBayar', label: 'Pembayaran', type: 'select', opts: [{ v: '', l: 'Semua' }, { v: 'menunggak', l: 'Ada tunggakan' }, { v: 'lunas', l: 'Tanpa tunggakan' }], value: st.statusBayar }) +
     fld({ name: 'urut', label: 'Urutkan', type: 'select', opts: [{ v: 'nama_asc', l: 'Nama A–Z' }, { v: 'nama_desc', l: 'Nama Z–A' }, { v: 'pasang_desc', l: 'Pasang terbaru' }, { v: 'pasang_asc', l: 'Pasang terlama' }, { v: 'harga_desc', l: 'Harga tertinggi' }, { v: 'belum_desc', l: 'Tunggakan terbesar' }], value: st.urut }) +
     '</div></div><div id="pelSum"></div><div class="card" id="pelBody" style="padding:0">' + '<div style="padding:16px">' + skeleton(6) + '</div></div><button class="fab" type="button" id="fabAdd" aria-label="Tambah pelanggan">' + ic('plus') + '</button>';
@@ -1323,7 +1323,7 @@ V.pelanggan = function (params) {
 
   function drawPel(res) {
     var r = res.ringkasan;
-    $('#pelSum').innerHTML = '<div class="sumbar"><div class="sb-i"><small>Hasil</small><b>' + num(r.total) + '</b></div><div class="sb-i"><small>Aktif</small><b>' + num(r.Aktif) + '</b></div><div class="sb-i"><small>Suspend</small><b>' + num(r.Suspend) + '</b></div><div class="sb-i"><small>Berhenti</small><b>' + num(r.Berhenti) + '</b></div></div>';
+    $('#pelSum').innerHTML = '<div class="sumbar"><div class="sb-i"><small>Hasil</small><b>' + num(r.total) + '</b></div><div class="sb-i"><small>Aktif</small><b>' + num(r.Aktif) + '</b></div><div class="sb-i"><small>Suspend</small><b>' + num(r.Suspend) + '</b></div><div class="sb-i"><small>Nonaktif</small><b>' + num(r.Nonaktif) + '</b></div></div>';
     if (!res.rows.length) {
       var filtered = st.cari || st.serverId || st.status || st.statusBayar;
       $('#pelBody').innerHTML = emptyState('users', filtered ? 'Tidak ada pelanggan yang cocok' : 'Belum ada pelanggan', filtered ? 'Coba ubah kata kunci atau filter.' : 'Mulai dengan menambah pelanggan pertama.', filtered ? '<button class="btn line" type="button" data-clear>Hapus filter</button>' : '<button class="btn primary" type="button" data-add>' + ic('plus') + ' Tambah Pelanggan</button>');
@@ -1373,8 +1373,8 @@ V.pelanggan = function (params) {
             .then(function (ok) { if (!ok) return; return bgSave('Mengubah status ' + p.nama + '...', function () { return api('setStatusPelanggan', id, target); }, function () { toast('Status ' + p.nama + ' menjadi ' + target + '.', 'success'); load(); refreshNotif(); }); })
             .catch(errToast);
         } else if (a === 'del') {
-          confirmDlg('Hapus ' + p.nama + '?', 'Jika pelanggan sudah punya riwayat tagihan atau pembayaran, datanya tidak dihapus: statusnya diubah menjadi Berhenti supaya laporan tetap benar.', 'Ya, lanjutkan', true)
-            .then(function (ok) { if (!ok) return; return bgSave('Memproses ' + p.nama + '...', function () { return api('deletePelanggan', id); }, function (r) { toast(r.mode === 'hapus' ? 'Pelanggan dihapus.' : 'Pelanggan punya riwayat, status diubah menjadi Berhenti.', 'success'); load(); }); })
+          confirmDlg('Hapus ' + p.nama + '?', 'Jika pelanggan sudah punya riwayat tagihan atau pembayaran, datanya tidak dihapus: statusnya diubah menjadi Nonaktif supaya laporan tetap benar.', 'Ya, lanjutkan', true)
+            .then(function (ok) { if (!ok) return; return bgSave('Memproses ' + p.nama + '...', function () { return api('deletePelanggan', id); }, function (r) { toast(r.mode === 'hapus' ? 'Pelanggan dihapus.' : 'Pelanggan punya riwayat, status diubah menjadi Nonaktif.', 'success'); load(); }); })
             .catch(errToast);
         }
       };
@@ -1404,7 +1404,7 @@ function pelForm(p, done, draft, errs) {
       fld({ name: 'hargaPaket', label: 'Harga paket / bulan (Rp)', type: 'money', req: true, v: 'req|max:100000000', hint: 'Isi 0 jika gratis (tidak dibuatkan tagihan).', value: edit ? String(p.harga) : '', ph: '100000' }) +
       fld({ name: 'lokasi', label: 'Lokasi / alamat', req: true, v: 'req|len:200', value: edit ? p.lokasi : '', full: true, attrs: 'maxlength="200"' }) +
       fld({ name: 'serverId', label: 'Server', type: 'select', req: true, v: 'req', opts: [{ v: '', l: 'Pilih server...' }].concat(serverOpts(false, true, edit ? p.serverId : '')), value: edit ? p.serverId : '' }) +
-      fld({ name: 'status', label: 'Status', type: 'select', opts: ['Aktif', 'Suspend', 'Berhenti'], value: edit ? p.status : 'Aktif' }) +
+      fld({ name: 'status', label: 'Status', type: 'select', opts: ['Aktif', 'Suspend', 'Nonaktif'], value: edit ? p.status : 'Aktif' }) +
       fld({ name: 'username', label: 'Username (akun di router)', req: true, v: 'req|uname', value: edit ? p.username : '', attrs: 'autocomplete="off" autocapitalize="none"' }) +
       fld({ name: 'jumlahUser', label: 'Jumlah user (perangkat)', req: true, v: 'req|pos|max:999', value: edit ? p.jumlahUser : 1, attrs: 'inputmode="numeric"', hint: 'Contoh: 2 = dipakai di 2 HP/perangkat.' }) +
       fld({ name: 'catatan', label: 'Catatan', type: 'textarea', rows: 2, full: true, value: edit ? p.catatan : '', v: 'len:300' }) + '</form>',
