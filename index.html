@@ -1305,7 +1305,7 @@ V.pelanggan = function (params) {
     '<div class="card filters"><div class="toolbar"><div class="field grow"><label for="f_cari">Cari</label><input class="input" id="f_cari" type="search" placeholder="Nama, no WA, username, lokasi..." value="' + esc(st.cari) + '" autocomplete="off"></div>' +
     fld({ name: 'serverId', label: 'Server', type: 'select', opts: serverOpts(true), value: st.serverId }) +
     fld({ name: 'status', label: 'Status', type: 'select', opts: [{ v: '', l: 'Semua status' }, 'Aktif', 'Suspend', 'Nonaktif'], value: st.status }) +
-    fld({ name: 'statusBayar', label: 'Pembayaran', type: 'select', opts: [{ v: '', l: 'Semua' }, { v: 'menunggak', l: 'Ada tunggakan' }, { v: 'lunas', l: 'Tanpa tunggakan' }], value: st.statusBayar }) +
+    fld({ name: 'statusBayar', label: 'Pembayaran', type: 'select', opts: [{ v: '', l: 'Semua' }, { v: 'menunggak', l: 'Belum Bayar' }, { v: 'lunas', l: 'Lunas' }], value: st.statusBayar }) +
     fld({ name: 'urut', label: 'Urutkan', type: 'select', opts: [{ v: 'nama_asc', l: 'Nama A–Z' }, { v: 'nama_desc', l: 'Nama Z–A' }, { v: 'pasang_desc', l: 'Pasang terbaru' }, { v: 'pasang_asc', l: 'Pasang terlama' }, { v: 'harga_desc', l: 'Harga tertinggi' }, { v: 'belum_desc', l: 'Tunggakan terbesar' }], value: st.urut }) +
     '</div></div><div id="pelSum"></div><div class="card" id="pelBody" style="padding:0">' + '<div style="padding:16px">' + skeleton(6) + '</div></div><button class="fab" type="button" id="fabAdd" aria-label="Tambah pelanggan">' + ic('plus') + '</button>';
 
@@ -1336,7 +1336,7 @@ V.pelanggan = function (params) {
       return '<div class="row" style="gap:2px;flex-wrap:nowrap">' + ab('eye', 'Lihat detail', 'data-a="det" data-id="' + p.id + '"') + ab('receipt', 'Catat pembayaran', 'data-a="pay" data-id="' + p.id + '"', 'ok') +
         ab('wa', 'Kirim WhatsApp', 'data-a="wa" data-id="' + p.id + '"') + ab('edit', 'Ubah data', 'data-a="edit" data-id="' + p.id + '"') +
         (p.status === 'Aktif' ? ab('pause', 'Suspend pelanggan', 'data-a="susp" data-id="' + p.id + '"') : p.status === 'Suspend' ? ab('play', 'Aktifkan pelanggan', 'data-a="akt" data-id="' + p.id + '"', 'ok') : ab('play', 'Aktifkan kembali', 'data-a="akt" data-id="' + p.id + '"', 'ok')) +
-        (adm ? ab('trash', 'Hapus / hentikan', 'data-a="del" data-id="' + p.id + '"', 'bad') : '') + '</div>';
+        (adm ? ab('trash', 'Hapus permanen', 'data-a="del" data-id="' + p.id + '"', 'bad') : '') + '</div>';
     };
     var cols = [
       { h: 'No', f: function (r, i) { return i + 1; } },
@@ -1373,8 +1373,8 @@ V.pelanggan = function (params) {
             .then(function (ok) { if (!ok) return; return bgSave('Mengubah status ' + p.nama + '...', function () { return api('setStatusPelanggan', id, target); }, function () { toast('Status ' + p.nama + ' menjadi ' + target + '.', 'success'); load(); refreshNotif(); }); })
             .catch(errToast);
         } else if (a === 'del') {
-          confirmDlg('Hapus ' + p.nama + '?', 'Jika pelanggan sudah punya riwayat tagihan atau pembayaran, datanya tidak dihapus: statusnya diubah menjadi Nonaktif supaya laporan tetap benar.', 'Ya, lanjutkan', true)
-            .then(function (ok) { if (!ok) return; return bgSave('Memproses ' + p.nama + '...', function () { return api('deletePelanggan', id); }, function (r) { toast(r.mode === 'hapus' ? 'Pelanggan dihapus.' : 'Pelanggan punya riwayat, status diubah menjadi Nonaktif.', 'success'); load(); }); })
+          confirmDlg('Hapus ' + p.nama + '?', 'Data pelanggan beserta seluruh tagihan, pembayaran, dan catatan kas dari pembayarannya akan DIHAPUS PERMANEN. Laporan dan saldo kas ikut berubah. Tindakan ini tidak bisa dibatalkan.', 'Ya, hapus permanen', true)
+            .then(function (ok) { if (!ok) return; return bgSave('Memproses ' + p.nama + '...', function () { return api('deletePelanggan', id); }, function (r) { toast('Pelanggan dan seluruh riwayatnya dihapus permanen.', 'success'); load(); }); })
             .catch(errToast);
         }
       };
